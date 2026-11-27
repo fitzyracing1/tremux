@@ -19,7 +19,7 @@ jobs:
     name: Unit tests (TremuxCore)
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Toolchain
         run: |
           xcodebuild -version
@@ -32,7 +32,7 @@ jobs:
     runs-on: macos-15
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -81,7 +81,7 @@ jobs:
           ls -la Tremux.ipa
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Tremux-ipa
           path: |
