@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit tests (TremuxCore)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: swift test
+        run: swift test
+
+  ipa:
+    name: Build unsigned .ipa
+    runs-on: macos-15
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS device (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Tremux.xcodeproj \
+            -scheme Tremux \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: |BUILD (SUCCEEDED|FAILED)|\*\*" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+
+      - name: Verify app bundle
+        run: |
+          APP=DerivedData/Build/Products/Release-iphoneos/Tremux.app
+          test -d "$APP"
+          test -x "$APP/Tremux"
+          lipo -info "$APP/Tremux"
+          lipo -info "$APP/Tremux" | grep -q arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "io.github.fitzyracing1.tremux"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "Tremux"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          ls -la "$APP"
+
+      - name: Package Tremux.ipa
+        run: |
+          rm -rf Payload Tremux.ipa
+          mkdir Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/Tremux.app Payload/
+          zip -qry Tremux.ipa Payload
+          unzip -l Tremux.ipa | head -20
+          shasum -a 256 Tremux.ipa | tee Tremux.ipa.sha256
+          ls -la Tremux.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tremux-ipa
+          path: |
+            Tremux.ipa
+            Tremux.ipa.sha256
+          if-no-files-found: error
+
+      - name: Publish prerelease
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > notes.md <<NOTES
+          Unsigned Tremux build for sideloading (AltStore, SideStore, TrollStore or Xcode).
+          See the README for install steps.
+
+          SHA-256: \`$(cut -d' ' -f1 Tremux.ipa.sha256)\`
+          Built from ${GITHUB_SHA} by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          NOTES
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Tremux.ipa Tremux.ipa.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Tremux.ipa Tremux.ipa.sha256 \
+              --prerelease --title "Tremux $GITHUB_REF_NAME" --notes-file notes.md
+          fi

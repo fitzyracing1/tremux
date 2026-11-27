@@ -1,0 +1,69 @@
+# XcodeGen spec for the Tremux iOS app. Generate the Xcode project with:
+#   brew install xcodegen && xcodegen generate
+# The generated Tremux.xcodeproj is not committed; CI generates it on every run.
+name: Tremux
+options:
+  bundleIdPrefix: io.github.fitzyracing1
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.20.0
+  TremuxCore:
+    path: .
+targets:
+  Tremux:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+    dependencies:
+      - package: SwiftTerm
+      - package: TremuxCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Tremux
+        CFBundleName: Tremux
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: Tremux
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.fitzyracing1.tremux
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  Tremux:
+    build:
+      targets:
+        Tremux: all
+    run:
+      config: Debug
+    archive:
+      config: Release
