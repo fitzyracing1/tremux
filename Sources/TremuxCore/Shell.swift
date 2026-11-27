@@ -29,6 +29,9 @@ public final class Shell {
     /// Status of the last line (`$?`).
     public private(set) var lastStatus: Int32 = 0
 
+    /// The app's remote-mode transport, if this build has one (see `RemoteHost`).
+    public weak var remoteHost: RemoteHost?
+
     /// Set by the `exit` command.
     var exitRequested = false
 

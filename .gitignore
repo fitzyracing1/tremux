@@ -9,3 +9,5 @@ Payload/
 xcuserdata/
 App/Info.plist
 relay/node_modules/
+relay.log
+headless.log

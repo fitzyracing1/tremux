@@ -14,9 +14,12 @@ let package = Package(
     ],
     products: [
         .library(name: "TremuxCore", targets: ["TremuxCore"]),
+        .executable(name: "tremux-headless", targets: ["tremux-headless"]),
     ],
     targets: [
         .target(name: "TremuxCore", path: "Sources/TremuxCore"),
+        // The real shell + remote protocol outside iOS, for end-to-end tests against a relay.
+        .executableTarget(name: "tremux-headless", dependencies: ["TremuxCore"], path: "Sources/tremux-headless"),
         .testTarget(name: "TremuxCoreTests", dependencies: ["TremuxCore"], path: "Tests/TremuxCoreTests"),
     ]
 )

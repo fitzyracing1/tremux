@@ -11,6 +11,7 @@ public struct CoreUtilsPackage: CommandPackage {
             ClearCommand(), HelpCommand(),
             EnvCommand(), ExportCommand(), UnsetCommand(), HistoryCommand(),
             WhoamiCommand(), UnameCommand(), DateCommand(), ExitCommand(), PkgCommand(),
+            RemoteCommand(),
         ]
     }
 }

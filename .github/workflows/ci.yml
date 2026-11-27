@@ -26,6 +26,11 @@ jobs:
           swift --version
       - name: swift test
         run: swift test
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Remote mode end-to-end (relay + real Swift shell + controller CLI)
+        run: scripts/e2e-remote.sh
 
   relay:
     name: Relay tests (Node)

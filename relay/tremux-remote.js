@@ -165,23 +165,37 @@ async function main() {
   let cwd = ctl.hello?.cwd || '~';
   console.error(`[tremux-remote] connected to ${ctl.hello?.app || 'phone'} ${ctl.hello?.version || ''} (${code}). Ctrl-D to quit.`);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
-  const prompt = () => { rl.setPrompt(`tremux:${cwd}$ `); rl.prompt(); };
-  rl.on('line', async (line) => {
-    if (!line.trim()) return prompt();
-    rl.pause();
-    try {
-      const r = await ctl.exec(line, opts.timeout * 1000);
-      show(r.output);
-      if (r.output && !r.output.endsWith('\n')) process.stdout.write('\n');
-      if (r.status !== 0) console.error(`[exit ${r.status}]`);
-      if (r.cwd) cwd = r.cwd;
-    } catch (err) {
-      console.error(`tremux-remote: ${err.message}`);
+  const prompt = () => { if (!closing && process.stdin.isTTY) { rl.setPrompt(`tremux:${cwd}$ `); rl.prompt(); } };
+  // Lines are queued and run one at a time, so piped input (and fast typing) keeps its order.
+  const queue = [];
+  let busy = false;
+  let closing = false;
+  const finish = () => { ctl.close(); process.exit(0); };
+  async function drain() {
+    if (busy) return;
+    busy = true;
+    while (queue.length) {
+      const line = queue.shift();
+      if (!process.stdin.isTTY) process.stdout.write(`tremux:${cwd}$ ${line}\n`);
+      try {
+        const r = await ctl.exec(line, opts.timeout * 1000);
+        show(r.output);
+        if (r.output && !r.output.endsWith('\n')) process.stdout.write('\n');
+        if (r.status !== 0) console.error(`[exit ${r.status}]`);
+        if (r.cwd) cwd = r.cwd;
+      } catch (err) {
+        console.error(`tremux-remote: ${err.message}`);
+      }
     }
-    rl.resume();
-    prompt();
+    busy = false;
+    if (closing) finish(); else prompt();
+  }
+  rl.on('line', (line) => {
+    if (!line.trim()) return prompt();
+    queue.push(line);
+    drain();
   });
-  rl.on('close', () => { ctl.close(); process.exit(0); });
+  rl.on('close', () => { closing = true; if (!busy && !queue.length) finish(); });
   prompt();
 }
 

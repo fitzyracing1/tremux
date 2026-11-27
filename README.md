@@ -13,7 +13,7 @@ and a shell with the everyday file commands, all working inside the app's sandbo
 > Tremux is inspired by [Termux](https://termux.dev) for Android. It is an independent
 > project, not affiliated with or endorsed by Termux, and shares no code or artwork with it.
 
-## Status: v0.1 (milestone 1)
+## Status: v0.2
 
 | Works today | |
 |---|---|
@@ -23,6 +23,29 @@ and a shell with the everyday file commands, all working inside the app's sandbo
 | Commands | `ls cd pwd cat echo mkdir rm cp mv touch clear help` plus `env export unset history whoami uname date exit pkg` |
 | Shell syntax | quotes, `$VAR`/`${VAR}`/`$?`, `~`, `*`/`?` globs, pipes `\|`, redirects `> >> <`, `;` `&&` `\|\|`, `# comments` |
 | Files | home (`~`) is the app's Documents folder, which also shows up in the iOS **Files** app |
+| Remote mode | `remote on` lets a paired computer run commands in Tremux through a relay (see below) |
+
+## Remote mode
+
+Drive Tremux from your computer. On the phone:
+
+```
+remote on
+```
+
+Tremux shows a pairing code such as `K7QD-M2XP` and a red **REMOTE CONTROL ON** banner.
+On the computer (needs the relay token, see [relay/README.md](relay/README.md)):
+
+```sh
+node relay/tremux-remote.js K7QD-M2XP "ls -la"    # one command: prints output, exits with its status
+node relay/tremux-remote.js K7QD-M2XP             # interactive
+```
+
+Each command runs in Tremux exactly as if typed and is echoed on screen as
+`[remote] ~ $ ls -la`. `remote off` (or **Stop** in the banner) ends it; `remote status`
+shows the state. Keep Tremux in the foreground while remote is on (iOS suspends
+background network connections); the screen stays awake while it is on.
+Use `remote on --relay wss://host` or `export TREMUX_RELAY=wss://host` for your own relay.
 
 ## Why GitHub only (no App Store)
 
@@ -143,6 +166,7 @@ columns. The built-ins live in `Sources/TremuxCore/Commands/CoreUtils.swift`.
 - **ssh / scp / mosh**: built on [libssh2](https://libssh2.org) or SwiftNIO SSH.
 - **git**: [libgit2](https://libgit2.org) commands (`clone`, `status`, `commit`, `push`).
 - **python**: an embedded CPython build (as Pyto and a-Shell do), plus `lua`/`node` via WASM.
+- Remote mode: streaming output for long-running commands, file transfer.
 - Multiple sessions/tabs, themes and font size, hardware-keyboard shortcuts, a Files
   app provider, and Shortcuts actions.
 
