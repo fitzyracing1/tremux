@@ -8,3 +8,4 @@ Payload/
 *.ipa
 xcuserdata/
 App/Info.plist
+relay/node_modules/

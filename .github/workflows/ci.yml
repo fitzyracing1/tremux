@@ -27,10 +27,24 @@ jobs:
       - name: swift test
         run: swift test
 
+  relay:
+    name: Relay tests (Node)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
   ipa:
     name: Build unsigned .ipa
     runs-on: macos-15
-    needs: test
+    needs: [test, relay]
     steps:
       - uses: actions/checkout@v6
 
